@@ -15,10 +15,17 @@ public sealed class RunnerService
     public static string CustomRunnersRoot { get; set; } = "";
     public static string CustomCacheRoot { get; set; } = "";
 
+    /// <summary>Custom Runner id -> a local source folder. Such a runner is never cloned, updated or checked for updates.</summary>
+    public static Dictionary<string, string> LocalSources { get; set; } = new();
+
+    public static bool IsLocal(RunnerProfile p) =>
+        LocalSources.TryGetValue(p.Id, out var dir) && !string.IsNullOrWhiteSpace(dir);
+
     public static string EffectiveRunnersRoot =>
         !string.IsNullOrWhiteSpace(CustomRunnersRoot) ? CustomRunnersRoot : Paths.Root;
 
-    public static string SourceDir(RunnerProfile p) => Path.Combine(EffectiveRunnersRoot, "sources", p.Id);
+    public static string SourceDir(RunnerProfile p) =>
+        IsLocal(p) ? LocalSources[p.Id] : Path.Combine(EffectiveRunnersRoot, "sources", p.Id);
     public static string ExePath(RunnerProfile p) =>
         Path.Combine(SourceDir(p), OperatingSystem.IsLinux() ? Tools.ExePath(p.Exe) : p.Exe);
     public static string PipelineCacheDir =>
@@ -161,6 +168,7 @@ public sealed class RunnerService
     /// <summary>Compares the installed revision with the remote default branch (needs internet).</summary>
     public async Task<UpdateStatus> CheckForUpdateAsync(RunnerProfile p, CancellationToken ct = default, bool sourceOnly = false)
     {
+        if (IsLocal(p)) return IsInstalled(p) ? UpdateStatus.UpToDate : UpdateStatus.NotInstalled;
         // sourceOnly: runners without a built exe (Nvidia page) count as installed when the git clone exists.
         if (sourceOnly ? !HasSource(p) : !IsInstalled(p)) return UpdateStatus.NotInstalled;
         try
@@ -197,6 +205,7 @@ public sealed class RunnerService
 
     public async Task<RunnerHealthState> CheckHealthAsync(RunnerProfile p, CancellationToken ct = default)
     {
+        if (IsLocal(p)) return IsInstalled(p) ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
         try
         {
             using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -232,7 +241,8 @@ public sealed class RunnerService
         }
     }
 
-    public static bool HasSource(RunnerProfile p) => Directory.Exists(Path.Combine(SourceDir(p), ".git"));
+    public static bool HasSource(RunnerProfile p) =>
+        IsLocal(p) ? Directory.Exists(SourceDir(p)) : Directory.Exists(Path.Combine(SourceDir(p), ".git"));
 
     /// <summary>Short git revision of the downloaded source, or "" if there is none.</summary>
     public async Task<string> GetSourceVersionAsync(RunnerProfile p, CancellationToken ct = default)
@@ -252,6 +262,11 @@ public sealed class RunnerService
     {
         // With Review Before Build off this is only the first half of Install / Update: say nothing about reviewing.
         var notBuilt = reviewStep ? " Nothing was built." : "";
+        if (IsLocal(p))
+        {
+            log($"=== {p.Name}: local source in {SourceDir(p)} (nothing is downloaded or updated) ===");
+            return Directory.Exists(SourceDir(p));
+        }
         // Only git is needed here; the build tools are installed by BuildAsync.
         log($"=== {p.Name}: checking git ===");
         foreach (var dependency in p.Dependencies.Where(d =>
@@ -360,7 +375,8 @@ public sealed class RunnerService
         // Windows 10: a runner built before the launcher added the Agility SDK exports is built
         // again, though its source did not change (AgilityService).
         var missingWindows10Support = AgilityService.Needed && IsInstalled(p) && !AgilityService.HasExports(ExePath(p));
-        if (IsInstalled(p) && !missingWindows10Support &&
+        // A local source has no revision to compare: Build always builds it again.
+        if (!IsLocal(p) && IsInstalled(p) && !missingWindows10Support &&
             config.InstalledVersions.TryGetValue(p.Id, out var built) &&
             string.Equals(built, after, StringComparison.OrdinalIgnoreCase))
         {

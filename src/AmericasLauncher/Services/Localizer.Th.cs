@@ -331,6 +331,8 @@ Failed to delete {0}: {1} ||| ลบ {0} ไม่สำเร็จ: {1}
 No GitHub URL is set for this runner yet. ||| ยังไม่ได้กำหนด URL GitHub สำหรับ Runner นี้
 Could not open browser: {0} ||| เปิดเบราว์เซอร์ไม่ได้: {0}
 Before you launch ||| ก่อนเปิดเกม
+Local folder... ||| โฟลเดอร์ในเครื่อง...
+Use a local source folder instead of a GitHub URL: nothing is downloaded, updated or checked. ||| ใช้โฟลเดอร์ต้นทางในเครื่องแทน URL ของ GitHub: จะไม่มีการดาวน์โหลด อัปเดต หรือตรวจสอบใด ๆ
 Before the game starts: ||| ก่อนเริ่มเกม:
 • The Pipeline option no longer exists. The game already collects its cache while you play. By the second or third time you play, the pipelines are built. ||| • ไม่มีตัวเลือก Pipeline แล้ว เกมจะสะสมแคชระหว่างเล่น เมื่อเล่นครั้งที่สองหรือสาม Pipeline จะถูกสร้างขึ้นแล้ว
 • The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, try the other Xbox Series version. ||| • ตัวเลือก Xbox Series S / X ใช้ไม่ได้กับ Runner บางตัว หากจอดำหรือเกมค้าง ให้ลองสลับรุ่น Xbox Series
