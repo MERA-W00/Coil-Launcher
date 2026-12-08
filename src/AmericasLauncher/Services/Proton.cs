@@ -233,30 +233,40 @@ public static class Proton
     }
 
     /// <summary>
-    /// Runs the start in a systemd scope limited to the RAM available now less AL_KEEP_FREE_MB (4096; 0: no limit),
-    /// without swap: a runner that outgrows it is stopped instead of the whole system freezing.
+    /// Runs the start in a systemd scope limited to the RAM available now less AL_KEEP_FREE_MB.
+    /// Defaults to 0 (no artificial cgroup cap) so runners can use full host RAM and swap without false OOM kills;
+    /// set AL_KEEP_FREE_MB to a positive MB value to opt into a cap, and AL_NO_SWAP=1 to also disable swap in the scope.
     /// Nothing changes without systemd-run or a user session that takes the scope.
     /// </summary>
     /// <remarks>Needs the arguments in ArgumentList.</remarks>
     public static void LimitMemory(ProcessStartInfo psi, Action<string>? log)
     {
-        var keep = psi.Environment.TryGetValue("AL_KEEP_FREE_MB", out var set) && int.TryParse(set, out var mb) ? mb : 4096;
+        var keep = psi.Environment.TryGetValue("AL_KEEP_FREE_MB", out var set) && int.TryParse(set, out var mb) ? mb : 0;
         if (keep <= 0 || Tools.Find("systemd-run") is not { } run || AvailableMb() is not { } available) return;
         var limit = Math.Max(available - keep, 1024);
-        string[] scope = ["--user", "--scope", "--quiet", "-p", $"MemoryMax={limit}M", "-p", "MemorySwapMax=0", "--"];
+        var noSwap = psi.Environment.TryGetValue("AL_NO_SWAP", out var ns) && ns == "1";
+        List<string> scopeList = ["--user", "--scope", "--quiet", "-p", $"MemoryMax={limit}M"];
+        if (noSwap) scopeList.AddRange(["-p", "MemorySwapMax=0"]);
+        scopeList.Add("--");
+        var scope = scopeList.ToArray();
         if (!Runs(run, [.. scope, "true"])) return;
         psi.ArgumentList.Insert(0, psi.FileName);
         for (var i = scope.Length - 1; i >= 0; i--) psi.ArgumentList.Insert(0, scope[i]);
         psi.FileName = run;
-        log?.Invoke($"Memory limit for this start: {limit / 1024.0:0.0} GB ({available / 1024.0:0.0} GB of RAM are free). If the game closes while it loads, close other programs first.");
+        log?.Invoke($"Memory limit for this start: {limit / 1024.0:0.0} GB ({available / 1024.0:0.0} GB of RAM are free).");
     }
 
     /// <summary>MemAvailable of /proc/meminfo in MB, or null if it cannot be read.</summary>
-    private static int? AvailableMb()
+    private static int? AvailableMb() => ReadMemInfoMb("MemAvailable:");
+
+    /// <summary>MemTotal of /proc/meminfo in MB, or null if it cannot be read.</summary>
+    public static int? TotalMemoryMb() => ReadMemInfoMb("MemTotal:");
+
+    private static int? ReadMemInfoMb(string prefix)
     {
         try
         {
-            var line = File.ReadLines("/proc/meminfo").First(l => l.StartsWith("MemAvailable:", StringComparison.Ordinal));
+            var line = File.ReadLines("/proc/meminfo").First(l => l.StartsWith(prefix, StringComparison.Ordinal));
             return (int)(long.Parse(line.Split(' ', StringSplitOptions.RemoveEmptyEntries)[1]) / 1024);
         }
         catch (Exception) { return null; }
@@ -321,6 +331,20 @@ public static class Proton
     {
         try { return Regex.IsMatch(File.ReadAllText(Path.Combine(d, "information")), @"^Model:.*(RTX 50\d0|Blackwell)", RegexOptions.Multiline); }
         catch (IOException) { return false; }
+    });
+
+    /// <summary>
+    /// Whether the installed NVIDIA GPU supports DLSS Frame Generation (Ada Lovelace / RTX 40+ / Blackwell).
+    /// Returns false for pre-Ada GPUs (RTX 20/30 series, RTX A-series Ampere) where DLSS FG fails with 0xbad00001.
+    /// </summary>
+    public static bool NvidiaSupportsDlssFg => !Directory.Exists("/proc/driver/nvidia/gpus") || Directory.EnumerateDirectories("/proc/driver/nvidia/gpus").Any(d =>
+    {
+        try
+        {
+            var info = File.ReadAllText(Path.Combine(d, "information"));
+            return !Regex.IsMatch(info, @"^Model:.*(RTX (20|30)\d0|RTX A\d{3,4}|GTX |Quadro )", RegexOptions.Multiline);
+        }
+        catch (IOException) { return true; }
     });
 
     /// <summary>Linux: running Windows processes started from <paramref name="exePath"/>. The caller disposes them.</summary>

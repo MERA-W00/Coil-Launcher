@@ -29,8 +29,14 @@ public sealed class AppConfig
     /// <summary>Leila: the release tag of the leila.exe that was downloaded.</summary>
     public string LeilaTag { get; set; } = "";
 
-    /// <summary>Custom Runner id -> the name the user gave it (Launch page, pencil on the card).</summary>
+    /// <summary>Custom Runner id -> the name the user gave it.</summary>
     public Dictionary<string, string> CustomRunnerNames { get; set; } = new();
+
+    /// <summary>Saved display order of runner IDs on the Launch page.</summary>
+    public List<string> RunnerOrder { get; set; } = new();
+
+    /// <summary>Runner IDs explicitly hidden/removed from the active Launch page view.</summary>
+    public List<string> HiddenRunnerIds { get; set; } = new();
 
     /// <summary>Home > Quick Play: the runner of the finished setup ("" = no setup).</summary>
     public string OneClickRunnerId { get; set; } = "";

@@ -12,20 +12,18 @@ namespace AmericasLauncher;
 
 public partial class MainWindow
 {
-    // ---- Custom Runners: rename (Launch page, pencil on the card) -----------------------------------------------
+    // ---- Runner rename (Settings > Launch options) -----------------------------------------------
 
     private void ApplyCustomRunnerNames()
     {
-        foreach (var p in _profiles.Where(p => p.IsCustom))
+        foreach (var p in _profiles)
             if (_config.CustomRunnerNames.TryGetValue(p.Id, out var name) && !string.IsNullOrWhiteSpace(name))
                 p.Name = name;
     }
 
-    private void RenameRunner_Click(object sender, RoutedEventArgs e)
+    private void RenameRunner(RunnerProfile profile)
     {
-        e.Handled = true;   // not a click on the card
-        if (sender is not Button { Tag: RunnerProfile profile } || !profile.IsCustom) return;
-        var name = AskText("Rename runner", "Name for this Custom Runner:", profile.Name);
+        var name = AskText("Rename runner", $"Name for {profile.Name}:", profile.Name);
         if (name == null) return;
         name = name.Trim();
         if (name.Length == 0) return;
@@ -34,6 +32,26 @@ public partial class MainWindow
         _config.CustomRunnerNames[profile.Id] = name;
         _configService.Save(_config);
         UpdateOneClickState();
+    }
+
+    private void RenameRunner_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;   // not a click on the card
+        if (sender is not Button { Tag: RunnerProfile profile }) return;
+        RenameRunner(profile);
+    }
+
+    private void LaunchOptionsRename_Click(object sender, RoutedEventArgs e)
+    {
+        if (_launchOptionsRunner is not { } profile) return;
+        var name = (LaunchOptionsNameBox?.Text ?? "").Trim();
+        if (name.Length == 0) return;
+        if (name.Length > 40) name = name[..40];
+        profile.Name = name;
+        _config.CustomRunnerNames[profile.Id] = name;
+        _configService.Save(_config);
+        UpdateOneClickState();
+        LoadLaunchOptionsEditor();
     }
 
     /// <summary>A small window in the launcher's colours with one text box. Null when cancelled.</summary>

@@ -119,7 +119,15 @@ public sealed class LaunchService
         {
             // umu-run (Proton) runs the exe; sh does the redirect that cmd does on Windows.
             await Proton.EnsureAsync(log, ct);
-            if (string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase)) await DarnerSdks.EnsureAsync(log, ct);
+            if (string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase))
+            {
+                await DarnerSdks.EnsureAsync(log, ct);
+                // Under Proton, Darner cannot invoke Windows PowerShell to restart itself after shader warmup.
+                psi.Environment.TryAdd("DARNER_WARMUP_RESTART", "0");
+                // On <= 16 GB RAM Linux systems, file-backed pages prevent OOM kills during loading.
+                if (Proton.TotalMemoryMb() is { } totalMb && totalMb <= 18432)
+                    psi.Environment.TryAdd("DARNER_FILE_BACKED_PAGES", "1");
+            }
             psi.FileName = exe;
             psi.Arguments = args;
             Proton.Wrap(psi, log);

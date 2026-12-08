@@ -26,7 +26,9 @@ public partial class MainWindow : Window
     private readonly PortStatusService _portStatus = new();
     private readonly AppConfig _config;
     private readonly List<RunnerProfile> _profiles;
-    private readonly List<RunnerProfile> _launchProfiles;   // _profiles without the Nvidia page runner
+    private readonly List<RunnerProfile> _allLaunchProfiles;   // all ordered cards for the Launch page
+    private readonly System.Collections.ObjectModel.ObservableCollection<RunnerProfile> _launchProfiles;   // visible cards on the Launch page
+    private bool _showInactiveRunners;
     private bool _portLoadedOnce;
     private string? _latestReleaseUrl;
     private LauncherUpdateResult? _latestUpdate;   // the newer release, when one was found
@@ -51,7 +53,7 @@ public partial class MainWindow : Window
 
         // The version always comes from the assembly (csproj / release tag), never from hard-coded text.
         var version = LauncherUpdateService.CurrentVersionString;
-        Title = "Americas Launcher";
+        Title = "CoilLauncher";
         TitleBarText.Text = Title;
         SidebarVersionText.Text = $"v{version}";
         LauncherUpdateStatusText.Text = $"Current version: v{version}";
@@ -71,10 +73,20 @@ public partial class MainWindow : Window
         _launchStore = LaunchOptionsStore.Load();   // never throws; an unreadable file is set aside
         if (_launchStore.LoadProblem != null) Log("[!] " + _launchStore.LoadProblem);
 
-        // Darner has its own page (Launch > Darner), not a card.
+        // Darner and Larp (CNF) appear first by default, overridden by any saved drag-and-drop order.
         ApplyCustomRunnerNames();
-        _launchProfiles = _profiles.Where(p => !IsNvidiaProfile(p)).ToList();
+        var defaultLaunch = new List<RunnerProfile>();
+        var darnerProfile = _profiles.FirstOrDefault(IsNvidiaProfile);
+        if (darnerProfile != null) defaultLaunch.Add(darnerProfile);
+        defaultLaunch.Add(CreateLarpLaunchProfile());
+        defaultLaunch.AddRange(_profiles.Where(p => !IsNvidiaProfile(p)));
+        _allLaunchProfiles = OrderLaunchProfiles(defaultLaunch);
+        _launchProfiles = new System.Collections.ObjectModel.ObservableCollection<RunnerProfile>();
         RunnerBox.ItemsSource = _launchProfiles;
+        RefreshVisibleLaunchRunners();
+#if AVALONIA
+        AttachRunnerDragReorder();
+#endif
         RunnerService.CustomRunnersRoot = _config.CustomRunnersDir;
         RunnerService.CustomCacheRoot = _config.CustomCacheDir;
         RunnerService.LocalSources = _config.CustomRunnerLocalFolders;
@@ -428,7 +440,7 @@ public partial class MainWindow : Window
     private void CoolStart_Click(object sender, RoutedEventArgs e)
     {
         var confirm = LocBox.Show(
-            "Cool Start will delete all installed runners (Victory / XCL), pipeline/shader cache, and reset Americas Launcher local files.\n\nAre you sure you want to start fresh?",
+            "Cool Start will delete all installed runners (Victory / XCL), pipeline/shader cache, and reset CoilLauncher local files.\n\nAre you sure you want to start fresh?",
             "Cool Start (Clean Reset)",
             MessageBoxButton.YesNo,
             MessageBoxImage.Warning);
@@ -540,6 +552,109 @@ public partial class MainWindow : Window
     // ---- Darner page ----------------------------------------------------------------------------
 
     private static bool IsNvidiaProfile(RunnerProfile p) => string.Equals(p.Id, "nvidia", StringComparison.OrdinalIgnoreCase);
+
+    private static bool IsLarpProfile(RunnerProfile p) => string.Equals(p.Id, "larp", StringComparison.OrdinalIgnoreCase);
+
+    private static RunnerProfile CreateLarpLaunchProfile() => new()
+    {
+        Id = "larp",
+        Name = "Larp (CNF)",
+        Notes = "Larpcity / CNF-Larp",
+        LaunchArgs = "--execute"
+    };
+
+    private List<RunnerProfile> OrderLaunchProfiles(List<RunnerProfile> defaults)
+    {
+        if (_config.RunnerOrder is not { Count: > 0 } saved) return defaults;
+        var byId = defaults.ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+        var ordered = new List<RunnerProfile>(defaults.Count);
+        var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var id in saved)
+            if (byId.TryGetValue(id, out var p) && seen.Add(p.Id))
+                ordered.Add(p);
+        foreach (var p in defaults)
+            if (seen.Add(p.Id))
+                ordered.Add(p);
+        return ordered;
+    }
+
+    internal void MoveLaunchRunner(int fromIndex, int toIndex)
+    {
+        if (fromIndex == toIndex || fromIndex < 0 || toIndex < 0 || fromIndex >= _launchProfiles.Count || toIndex >= _launchProfiles.Count) return;
+        var moved = _launchProfiles[fromIndex];
+        var target = _launchProfiles[toIndex];
+        var selected = Selected;
+        _launchProfiles.Move(fromIndex, toIndex);
+        var masterFrom = _allLaunchProfiles.IndexOf(moved);
+        var masterTo = _allLaunchProfiles.IndexOf(target);
+        if (masterFrom >= 0 && masterTo >= 0 && masterFrom != masterTo)
+        {
+            _allLaunchProfiles.RemoveAt(masterFrom);
+            _allLaunchProfiles.Insert(masterTo, moved);
+        }
+        if (selected != null) RunnerBox.SelectedItem = selected;
+        _config.RunnerOrder = _allLaunchProfiles.Select(p => p.Id).ToList();
+        _configService.Save(_config);
+    }
+
+    private bool IsRunnerRunnable(RunnerProfile p)
+    {
+        if (IsNvidiaProfile(p)) return NvidiaInstalled;
+        if (IsLarpProfile(p)) return CnfInstalled;
+        if (IsLeila(p)) return LeilaInstalled;
+        return RunnerInstalled(p);
+    }
+
+    private bool IsRunnerActive(RunnerProfile p) =>
+        IsRunnerRunnable(p) && !_config.HiddenRunnerIds.Contains(p.Id, StringComparer.OrdinalIgnoreCase);
+
+    private void RefreshVisibleLaunchRunners()
+    {
+        var hasAnyRunnable = _allLaunchProfiles.Any(IsRunnerRunnable);
+        var hasAnyActive = _allLaunchProfiles.Any(IsRunnerActive);
+        if (ShowInactiveRunnersCheck != null)
+            ShowInactiveRunnersCheck.IsEnabled = hasAnyRunnable;
+
+        var showAll = !hasAnyRunnable || !hasAnyActive || _showInactiveRunners;
+        var desired = showAll
+            ? _allLaunchProfiles
+            : _allLaunchProfiles.Where(IsRunnerActive).ToList();
+
+        var previous = Selected;
+        _launchProfiles.Clear();
+        foreach (var p in desired) _launchProfiles.Add(p);
+
+        if (previous != null && _launchProfiles.Contains(previous))
+            RunnerBox.SelectedItem = previous;
+        else
+            RunnerBox.SelectedItem = _launchProfiles.FirstOrDefault(p => p.Id == _config.SelectedRunnerId) ?? _launchProfiles.FirstOrDefault();
+    }
+
+    private void ShowInactiveRunners_Changed(object sender, RoutedEventArgs e)
+    {
+        if (ShowInactiveRunnersCheck == null) return;
+        _showInactiveRunners = ShowInactiveRunnersCheck.IsChecked == true;
+        RefreshVisibleLaunchRunners();
+    }
+
+    private void RemoveRunnerCard_Click(object sender, RoutedEventArgs e)
+    {
+        e.Handled = true;
+        if (sender is not Button { Tag: RunnerProfile profile }) return;
+        if (!_config.HiddenRunnerIds.Contains(profile.Id, StringComparer.OrdinalIgnoreCase))
+        {
+            _config.HiddenRunnerIds.Add(profile.Id);
+            _configService.Save(_config);
+            Log($"Removed {profile.Name} from active runners. Toggle 'Show inactive runners' to see it again.");
+        }
+        RefreshVisibleLaunchRunners();
+    }
+
+    private void UnhideRunner(RunnerProfile profile)
+    {
+        if (_config.HiddenRunnerIds.RemoveAll(id => string.Equals(id, profile.Id, StringComparison.OrdinalIgnoreCase)) > 0)
+            _configService.Save(_config);
+    }
 
     private const string NvidiaSite = "https://git.gtahub.st";
     private const string NvidiaRepo = "TrustNo1/Darner";
@@ -1515,6 +1630,7 @@ public partial class MainWindow : Window
         if (ModsNavButton.IsChecked == true) { RefreshModsPage(); RefreshVictoryModsPage(); }
         if (SaveNavButton.IsChecked == true || ModsNavButton.IsChecked == true) RefreshCnfPaths();
         LaunchView.Visibility = LaunchNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
+        if (LaunchNavButton.IsChecked == true) RefreshVisibleLaunchRunners();
         NvidiaView.Visibility = NvidiaNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
         if (NvidiaNavButton.IsChecked == true) { UpdateNvidiaState(); LoadNvidiaSettings(); }
         FoxHoundView.Visibility = FoxHoundNavButton.IsChecked == true ? Visibility.Visible : Visibility.Collapsed;
@@ -1557,11 +1673,11 @@ public partial class MainWindow : Window
         FlushLaunchOptionsSave();
         LaunchEnvRows.ItemsSource = _envRows;
 
-        var installed = _launchProfiles.Where(p => RunnerInstalled(p)).ToList();
+        var installed = _allLaunchProfiles.Where(p => RunnerInstalled(p)).ToList();
         var requested = _launchOptionsTarget;
         _launchOptionsTarget = null;
         // Quick Play sets a runner up before it is installed: it is listed anyway.
-        if (requested != null && installed.All(p => p.Id != requested.Id) && _launchProfiles.Any(p => p.Id == requested.Id))
+        if (requested != null && installed.All(p => p.Id != requested.Id) && _allLaunchProfiles.Any(p => p.Id == requested.Id))
             installed.Add(requested);
         var target = installed.FirstOrDefault(p => p.Id == requested?.Id)
                      ?? installed.FirstOrDefault(p => p.Id == _launchOptionsRunner?.Id)
@@ -1575,6 +1691,8 @@ public partial class MainWindow : Window
 
         var enabled = target != null;
         LaunchOptionsRunnerBox.IsEnabled = LaunchOptionsArgsBox.IsEnabled = enabled;
+        if (LaunchOptionsNameBox != null) LaunchOptionsNameBox.IsEnabled = enabled;
+        if (LaunchOptionsRenameButton != null) LaunchOptionsRenameButton.IsEnabled = enabled;
         AddEnvRowButton.IsEnabled = PasteEnvListButton.IsEnabled = RemoveAllEnvRowsButton.IsEnabled = enabled;
 
         if (target == null)
@@ -1582,6 +1700,7 @@ public partial class MainWindow : Window
             _launchOptionsRunner = null;
             _loadingLaunchOptions = true;
             ClearEnvRows();
+            if (LaunchOptionsNameBox != null) LaunchOptionsNameBox.Text = "";
             LaunchOptionsArgsBox.Text = "";
             _loadingLaunchOptions = false;
             UpdateEnvRowsEmptyText();
@@ -1600,6 +1719,7 @@ public partial class MainWindow : Window
 
         _loadingLaunchOptions = true;
         ClearEnvRows();
+        if (LaunchOptionsNameBox != null) LaunchOptionsNameBox.Text = profile.Name;
         if (options != null)
             foreach (var (name, value) in options.Env) AddEnvRow(name, value);
         LaunchOptionsArgsBox.Text = options?.ExtraArgs ?? "";
@@ -1618,15 +1738,10 @@ public partial class MainWindow : Window
         if (sender is not Button { Tag: RunnerProfile profile }) return;
         e.Handled = true;
 
-        if (IsCustomId(profile.Id))
-        {
-            if (SettingsNavButton.IsChecked != true) SettingsNavButton.IsChecked = true;
-            CustomRunnersExpander.IsExpanded = true;
-            Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => CustomRunnerCard.BringIntoView());
-            return;
-        }
+        if (IsNvidiaProfile(profile)) { NvidiaNavButton.IsChecked = true; return; }
+        if (IsLarpProfile(profile)) { CnfNavButton.IsChecked = true; return; }
 
-        if (!RunnerInstalled(profile))
+        if (!IsCustomId(profile.Id) && !RunnerInstalled(profile))
         {
             Log($"{profile.Name} is not installed yet. Install it to give it launch options.");
             return;
@@ -1638,7 +1753,11 @@ public partial class MainWindow : Window
         if (SettingsNavButton.IsChecked == true) LoadLaunchOptionsEditor();
         else SettingsNavButton.IsChecked = true;   // Nav_Checked loads the editor
         RunnerSettingsExpander.IsExpanded = true;
+#if AVALONIA
+        ScrollSettingsToCard(LaunchOptionsCard);
+#else
         Dispatcher.BeginInvoke(DispatcherPriority.Loaded, () => LaunchOptionsCard.BringIntoView());
+#endif
     }
 
     private void LaunchOptionsRunner_SelectionChanged(object sender, SelectionChangedEventArgs e)
@@ -2265,7 +2384,7 @@ public partial class MainWindow : Window
 
         var available = await _gitAvailability;
         if (!available && !_reportedMissingGit)
-            Log("[!] Git is unavailable. Install Git or add it to PATH, then reopen AmericasLauncher to check for runner updates.");
+            Log("[!] Git is unavailable. Install Git or add it to PATH, then reopen CoilLauncher to check for runner updates.");
 
         _reportedMissingGit = !available;
         return available;
@@ -2280,6 +2399,23 @@ public partial class MainWindow : Window
         {
             VersionText.Text = "Emulator version: -";
             SetStatus("", Brushes.Gray);
+            return;
+        }
+
+        if (IsNvidiaProfile(profile))
+        {
+            var tag = string.IsNullOrWhiteSpace(_config.NvidiaTag) ? "installed" : _config.NvidiaTag;
+            VersionText.Text = NvidiaInstalled ? $"Emulator version: {tag}" : "Emulator version: not installed";
+            SetStatus(NvidiaInstalled ? "Ready (Darner)" : "Not installed", NvidiaInstalled ? Brushes.LightGreen : Brushes.LightSlateGray);
+            SyncCardInstallState(profile, installed: NvidiaInstalled);
+            return;
+        }
+        if (IsLarpProfile(profile))
+        {
+            var tag = string.IsNullOrWhiteSpace(_config.CnfTag) ? "installed" : _config.CnfTag;
+            VersionText.Text = CnfInstalled ? $"Emulator version: {tag}" : "Emulator version: not installed";
+            SetStatus(CnfInstalled ? "Ready (CNF-Larp)" : "Not installed", CnfInstalled ? Brushes.LightGreen : Brushes.LightSlateGray);
+            SyncCardInstallState(profile, installed: CnfInstalled);
             return;
         }
 
@@ -2430,15 +2566,23 @@ public partial class MainWindow : Window
     {
         if (!await CanCheckRunnerUpdatesAsync()) return;
 
-        var tasks = _launchProfiles.Select(async p =>
+        var tasks = _allLaunchProfiles.Select(async p =>
         {
-            var state = await _runners.CheckHealthAsync(p);
-            // Source already updated but not built yet: show it like an update (yellow).
-            if (state == RunnerHealthState.UpToDate && BuiltVersion(p) is { } built)
+            RunnerHealthState state;
+            if (IsNvidiaProfile(p))
+                state = NvidiaInstalled ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
+            else if (IsLarpProfile(p))
+                state = CnfInstalled ? RunnerHealthState.UpToDate : RunnerHealthState.NotInstalled;
+            else
             {
-                var source = await _runners.GetSourceVersionAsync(p);
-                if (source != "" && !string.Equals(source, built, StringComparison.OrdinalIgnoreCase))
-                    state = RunnerHealthState.UpdateAvailable;
+                state = await _runners.CheckHealthAsync(p);
+                // Source already updated but not built yet: show it like an update (yellow).
+                if (state == RunnerHealthState.UpToDate && BuiltVersion(p) is { } built)
+                {
+                    var source = await _runners.GetSourceVersionAsync(p);
+                    if (source != "" && !string.Equals(source, built, StringComparison.OrdinalIgnoreCase))
+                        state = RunnerHealthState.UpdateAvailable;
+                }
             }
             Dispatcher.Invoke(() =>
             {
@@ -2515,6 +2659,8 @@ public partial class MainWindow : Window
     private async void UpdateSource_Click(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } profile) return;
+        if (IsNvidiaProfile(profile)) { NvidiaNavButton.IsChecked = true; return; }
+        if (IsLarpProfile(profile)) { CnfNavButton.IsChecked = true; return; }
         SetBusy(true);
         try
         {
@@ -2540,7 +2686,10 @@ public partial class MainWindow : Window
     private async void Install_Click(object sender, RoutedEventArgs e)
     {
         if (Selected is not { } profile) return;
-        if (IsLeila(profile)) { await LeilaInstallAsync(null, null); return; }   // prebuilt: nothing is built
+        UnhideRunner(profile);
+        if (IsNvidiaProfile(profile)) { NvidiaNavButton.IsChecked = true; return; }
+        if (IsLarpProfile(profile)) { CnfNavButton.IsChecked = true; return; }
+        if (IsLeila(profile)) { await LeilaInstallAsync(null, null); RefreshVisibleLaunchRunners(); return; }   // prebuilt: nothing is built
         SetBusy(true);
         try
         {
@@ -2562,6 +2711,7 @@ public partial class MainWindow : Window
 
             await RefreshVersionAsync();
             await CheckAllRunnersHealthAsync();   // recolours the cards (yellow -> green after an update)
+            RefreshVisibleLaunchRunners();
         }
         catch (Exception ex)
         {
@@ -2583,7 +2733,21 @@ public partial class MainWindow : Window
         }
 
         if (Selected is not { } profile) return;
+        UnhideRunner(profile);
         FlushLaunchOptionsSave();
+
+        if (IsNvidiaProfile(profile))
+        {
+            NvidiaNavButton.IsChecked = true;
+            if (NvidiaInstalled) NvidiaFramegen_Click(this, new RoutedEventArgs());
+            return;
+        }
+        if (IsLarpProfile(profile))
+        {
+            CnfNavButton.IsChecked = true;
+            if (CnfInstalled) _ = CnfRunAsync(SelectedConsoleMode == "s" ? "series-s.cmd" : "series-x.cmd");
+            return;
+        }
 
         if (IsLeila(profile))
         {

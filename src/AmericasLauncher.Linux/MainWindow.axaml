@@ -2,7 +2,7 @@
         xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:controls="using:AmericasLauncher.Controls"
-        Title="Americas Launcher"
+        Title="CoilLauncher"
         Icon="/assets/americas-logo.ico"
         Width="1600"
         Height="900"
@@ -41,9 +41,9 @@
                     <ColumnDefinition Width="Auto"/>
                 </Grid.ColumnDefinitions>
                 <StackPanel Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Margin="12,0,0,0">
-                    <Image Source="/assets/logo.png" FlowDirection="LeftToRight" Width="18" Height="18" Stretch="Uniform" Margin="0,0,10,0"/>
+                    <Image Source="/assets/logo.png" FlowDirection="LeftToRight" Height="18" Stretch="Uniform" VerticalAlignment="Center" Margin="0,0,8,0"/>
                     <TextBlock x:Name="TitleBarText"
-                               Text="Americas Launcher"
+                               Text="CoilLauncher"
                                FontSize="12.5"
                                FontWeight="SemiBold"
                                Foreground="#E2E8F0"
@@ -121,18 +121,17 @@
                     </Grid.RowDefinitions>
 
                     <!-- Top-Left Transparent Logo -->
-                    <StackPanel Grid.Row="0" HorizontalAlignment="Center">
+                    <StackPanel Grid.Row="0" HorizontalAlignment="Stretch">
                         <Image Source="/assets/logo.png" FlowDirection="LeftToRight"
-                               Width="96"
-                               Height="96"
+                               HorizontalAlignment="Stretch"
                                Stretch="Uniform"/>
-                        <TextBlock Text="AMERICAS LAUNCHER"
-                                   Margin="0,12,0,2"
+                        <TextBlock Text="CoilLauncher"
+                                   Margin="0,8,0,2"
                                    FontSize="14"
                                    FontWeight="Bold"
                                    Foreground="#F8FAFC"
                                    HorizontalAlignment="Center"/>
-                        <controls:LinkText FontSize="11.5" HorizontalAlignment="Center" NavigateUri="https://github.com/isaac-btw/AmericasLauncher" RequestNavigate="Hyperlink_RequestNavigate" Foreground="#60A5FA">
+                        <controls:LinkText FontSize="11.5" HorizontalAlignment="Center" NavigateUri="https://github.com/MERA-W00/Coil-Launcher" RequestNavigate="Hyperlink_RequestNavigate" Foreground="#60A5FA">
                                 <Run Text="Github Page"/>
                             </controls:LinkText>
                     </StackPanel>
@@ -176,6 +175,7 @@
 
                         <!-- FoxHound: a sub-page of Launch (standalone program) -->
                         <RadioButton x:Name="FoxHoundNavButton" GroupName="Nav"
+                                     IsVisible="False"
                                      Theme="{StaticResource NavRadioStyle}"
                                      Margin="22,-2,0,4"
                                      Height="38"
@@ -189,6 +189,7 @@
 
                         <!-- ReVIctory: a sub-page of Launch (third, after FoxHound) -->
                         <RadioButton x:Name="ReVIctoryNavButton" GroupName="Nav"
+                                     IsVisible="False"
                                      Theme="{StaticResource NavRadioStyle}"
                                      Margin="22,-2,0,4"
                                      Height="38"
@@ -254,7 +255,7 @@
 
                     <!-- Simple Launcher Version & Discussions Link -->
                     <StackPanel Grid.Row="4" HorizontalAlignment="Center">
-                        <controls:LinkText FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,6" TextAlignment="Center" NavigateUri="https://github.com/isaac-btw/AmericasLauncher/discussions" RequestNavigate="Hyperlink_RequestNavigate" Foreground="#60A5FA" Underline="False">
+                        <controls:LinkText FontSize="11" HorizontalAlignment="Center" Margin="0,0,0,6" TextAlignment="Center" NavigateUri="https://github.com/MERA-W00/Coil-Launcher/discussions" RequestNavigate="Hyperlink_RequestNavigate" Foreground="#60A5FA" Underline="False">
                                 <Run Text="Questions &amp; Requests?"/>
                                 <LineBreak/>
                                 <Run Text="Click here"/>
@@ -308,12 +309,12 @@
                                  Grid.Column="0"
                                  Theme="{StaticResource RunnerListStyle}"
                                  ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-                                 ScrollViewer.VerticalScrollBarVisibility="Disabled"
+                                 ScrollViewer.VerticalScrollBarVisibility="Auto"
                                  ItemContainerTheme="{StaticResource RunnerCardStyle}"
                                  Margin="-5,0,8,0">
                             <ListBox.ItemsPanel>
                                 <ItemsPanelTemplate>
-                                    <UniformGrid Columns="3" Rows="3"/>
+                                    <UniformGrid Columns="3" VerticalAlignment="Top"/>
                                 </ItemsPanelTemplate>
                             </ListBox.ItemsPanel>
                             <ListBox.ItemTemplate>
@@ -341,16 +342,16 @@
                                                 Background="{Binding StatusColor}"
                                                 VerticalAlignment="Stretch"
                                                 Margin="0,2,0,2"/>
-                                        <!-- Pencil (Custom Runners only): rename the runner -->
+                                        <!-- Remove button in the top-left corner (opposite side of config gear) -->
                                         <Button Grid.Column="0"
-                                                Theme="{StaticResource CardPencilButton}"
+                                                Theme="{StaticResource CardRemoveButton}"
                                                 Tag="{Binding}"
-                                                ToolTip.Tip="Rename this runner"
-                                                AutomationProperties.Name="Rename runner"
-                                                Click="RenameRunner_Click">
-                                            <PathIcon Data="{StaticResource IconEdit}" Width="11" Height="11"/>
+                                                ToolTip.Tip="Remove this runner from the active launch list"
+                                                AutomationProperties.Name="Remove runner"
+                                                Click="RemoveRunnerCard_Click">
+                                            <PathIcon Data="{StaticResource IconClose}" Width="11" Height="11"/>
                                         </Button>
-                                        <!-- Gear in the bottom-left corner, laid over the card so the text keeps its place -->
+                                        <!-- Gear in the top-right corner, laid over the card so the text keeps its place -->
                                         <Button Grid.Column="0"
                                                 Theme="{StaticResource CardIconButton}"
                                                 Tag="{Binding}"
@@ -429,6 +430,14 @@
                                                 Padding="6,0"
                                                 Click="Console_Click"/>
                                     </Grid>
+                                    <CheckBox x:Name="ShowInactiveRunnersCheck"
+                                              Content="Show inactive runners"
+                                              FontSize="11.5"
+                                              Foreground="#CBD5E1"
+                                              Margin="0,4,0,0"
+                                              IsEnabled="False"
+                                              ToolTip.Tip="Show or hide runners that have not been installed/added yet (enabled once at least one runner is runnable)"
+                                              IsCheckedChanged="ShowInactiveRunners_Changed"/>
                                 </StackPanel>
                             </Border>
                         </Grid>
@@ -579,7 +588,7 @@
                     <Grid>
                     <StackPanel>
 
-                            <TextBlock Text="Welcome to Americas Launcher" FontSize="32" FontWeight="Bold" Foreground="#F8FAFC"
+                            <TextBlock Text="Welcome to CoilLauncher" FontSize="32" FontWeight="Bold" Foreground="#F8FAFC"
                                        TextWrapping="Wrap" Margin="0,6,150,8"/>
                             <TextBlock Text="Install a runner, choose your settings and launch your own copy of the game. The Launcher is free and will always remain free."
                                        FontSize="13.5" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,0,0,20"/>
@@ -1772,6 +1781,185 @@
                                    Foreground="#94A3B8"
                                    Margin="0,4,0,20"/>
 
+                        <Border x:Name="LaunchOptionsCard"
+                                Background="#212838"
+                                BorderBrush="#2E3A52"
+                                BorderThickness="1"
+                                CornerRadius="12"
+                                Padding="20,16,20,18"
+                                Margin="0,0,0,16">
+                            <Expander x:Name="RunnerSettingsExpander" Theme="{StaticResource CardExpanderStyle}" IsExpanded="False">
+                                <Expander.Header>
+                                    <StackPanel>
+                                        <TextBlock Text="Recommended Settings &amp; Launch Options" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                        <TextBlock Text="What each runner's project recommends (pick your GPU on the Launch screen) and your own extra arguments and variables for it. Yours win over the recommended ones."
+                                                   FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0"/>
+                                    </StackPanel>
+                                </Expander.Header>
+                                <StackPanel>
+                                    <TextBlock Text="Rename runner" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,8"/>
+                                    <Grid>
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="*"/>
+                                            <ColumnDefinition Width="Auto"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBox x:Name="LaunchOptionsNameBox"
+                                                 Grid.Column="0"
+                                                 Theme="{StaticResource ModernTextBox}"
+                                                 MaxLength="40"
+                                                 AutomationProperties.Name="Runner name"
+                                                 ToolTip.Tip="Display name for the selected runner"/>
+                                        <Button x:Name="LaunchOptionsRenameButton"
+                                                Grid.Column="1"
+                                                Theme="{StaticResource PatriotBlueButton}"
+                                                Margin="8,0,0,0"
+                                                Padding="14,0"
+                                                ToolTip.Tip="Save the new name for the selected runner"
+                                                AutomationProperties.Name="Rename runner"
+                                                Click="LaunchOptionsRename_Click">
+                                            <StackPanel Orientation="Horizontal" Spacing="6">
+                                                <PathIcon Data="{StaticResource IconEdit}" Width="12" Height="12" VerticalAlignment="Center"/>
+                                                <TextBlock Text="Rename" VerticalAlignment="Center"/>
+                                            </StackPanel>
+                                        </Button>
+                                    </Grid>
+
+                                    <Border Height="1" Background="#2E3A52" Margin="0,18,0,16"/>
+
+                                    <TextBlock Text="Recommended settings" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,8"/>
+                                    <ToggleButton x:Name="UseRecommendedToggle"
+                                                  Theme="{StaticResource SwitchToggleStyle}"
+                                                  Content="Recommended settings: ON"
+                                                  HorizontalAlignment="Left"
+                                                  Height="34" Padding="14,0"
+                                                  IsCheckedChanged="UseRecommended_Changed"/>
+                                    <TextBlock x:Name="RecommendedTitleText" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,14,0,6"/>
+                                    <TextBox x:Name="RecommendedBodyText"
+                                             IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
+                                             Foreground="#CBD5E1" Background="#131823" BorderBrush="#2E3A52"
+                                             Padding="10,8" MaxHeight="260" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
+
+                                    <Border Height="1" Background="#2E3A52" Margin="0,18,0,16"/>
+
+                                    <TextBlock Text="Launch options" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,12"/>
+                                    <TextBlock Text="RUNNER" Theme="{StaticResource FieldLabel}"/>
+                                    <ComboBox x:Name="LaunchOptionsRunnerBox"
+                                              Theme="{StaticResource ModernComboBox}"
+                                              DisplayMemberBinding="{Binding Name}"
+                                              AutomationProperties.Name="Runner"
+                                              Margin="0,0,0,16"
+                                              SelectionChanged="LaunchOptionsRunner_SelectionChanged"/>
+
+                                    <TextBlock Text="EXTRA ARGUMENTS" Theme="{StaticResource FieldLabel}"/>
+                                    <TextBox x:Name="LaunchOptionsArgsBox" FlowDirection="LeftToRight"
+                                             Theme="{StaticResource ModernTextBox}"
+                                             FontFamily="{StaticResource MonoFont}"
+                                             AutomationProperties.Name="Extra arguments"
+                                             ToolTip.Tip="Added after the runner's own arguments, e.g. --console series-s"
+                                             Margin="0,0,0,16"
+                                             TextChanged="LaunchOptionsArgs_TextChanged"/>
+
+                                    <TextBlock Text="ENVIRONMENT VARIABLES" Theme="{StaticResource FieldLabel}"/>
+
+                                    <!-- Column headers -->
+                                    <Grid x:Name="LaunchEnvHeader" Margin="0,0,0,4">
+                                        <Grid.ColumnDefinitions>
+                                            <ColumnDefinition Width="3*"/>
+                                            <ColumnDefinition Width="22"/>
+                                            <ColumnDefinition Width="2*"/>
+                                            <ColumnDefinition Width="44"/>
+                                        </Grid.ColumnDefinitions>
+                                        <TextBlock Grid.Column="0" Text="Name" FontSize="11" Foreground="{DynamicResource Text.Tertiary}" Margin="4,0,0,0"/>
+                                        <TextBlock Grid.Column="2" Text="Value" FontSize="11" Foreground="{DynamicResource Text.Tertiary}" Margin="4,0,0,0"/>
+                                    </Grid>
+
+                                    <!-- One row per variable -->
+                                    <ItemsControl x:Name="LaunchEnvRows">
+                                        <ItemsControl.ItemTemplate>
+                                            <DataTemplate>
+                                                <Grid Margin="0,0,0,4" ToolTip.Tip="{Binding Error}">
+                                                    <Grid.ColumnDefinitions>
+                                                        <ColumnDefinition Width="3*"/>
+                                                        <ColumnDefinition Width="22"/>
+                                                        <ColumnDefinition Width="2*"/>
+                                                        <ColumnDefinition Width="44"/>
+                                                    </Grid.ColumnDefinitions>
+                                                    <TextBox Grid.Column="0"
+                                                             Theme="{StaticResource EnvRowBox}" FlowDirection="LeftToRight"
+                                                             AutomationProperties.Name="Variable name"
+                                                             Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
+                                                    <TextBlock Grid.Column="1"
+                                                               Text="="
+                                                               FontFamily="{StaticResource MonoFont}"
+                                                               FontSize="14"
+                                                               Foreground="{DynamicResource Text.Tertiary}"
+                                                               HorizontalAlignment="Center"
+                                                               VerticalAlignment="Center"/>
+                                                    <TextBox Grid.Column="2"
+                                                             Theme="{StaticResource EnvRowBox}" FlowDirection="LeftToRight"
+                                                             AutomationProperties.Name="Variable value"
+                                                             Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"/>
+                                                    <Button Grid.Column="3"
+                                                            Theme="{StaticResource SecondaryButton}"
+                                                            Content="✕"
+                                                            FontSize="12"
+                                                            Padding="0,4"
+                                                            Margin="8,0,0,0"
+                                                            ToolTip.Tip="Remove"
+                                                            AutomationProperties.Name="Remove variable"
+                                                            Tag="{Binding}"
+                                                            Click="RemoveEnvRow_Click"/>
+                                                </Grid>
+                                            </DataTemplate>
+                                        </ItemsControl.ItemTemplate>
+                                    </ItemsControl>
+
+                                    <TextBlock x:Name="LaunchEnvEmptyText"
+                                               Text="None yet. Add one, or paste a list of NAME=value lines."
+                                               FontSize="12"
+                                               Foreground="{DynamicResource Text.Tertiary}"
+                                               Margin="2,2,0,10"/>
+
+                                    <WrapPanel Margin="0,6,0,12">
+                                        <Button x:Name="AddEnvRowButton"
+                                                Theme="{StaticResource PatriotBlueButton}"
+                                                Content="+ Add"
+                                                Padding="14,6"
+                                                Margin="0,0,8,6"
+                                                ToolTip.Tip="Add a variable"
+                                                Click="AddEnvRow_Click"/>
+                                        <Button x:Name="PasteEnvListButton"
+                                                Theme="{StaticResource SecondaryButton}"
+                                                Content="Paste list"
+                                                Padding="14,6"
+                                                Margin="0,0,8,6"
+                                                ToolTip.Tip="Add NAME=value lines from the clipboard"
+                                                Click="PasteEnvList_Click"/>
+                                        <Button x:Name="CopyEnvListButton"
+                                                Theme="{StaticResource SecondaryButton}"
+                                                Content="Copy list"
+                                                Padding="14,6"
+                                                Margin="0,0,8,6"
+                                                ToolTip.Tip="Copy these variables as NAME=value lines"
+                                                Click="CopyEnvList_Click"/>
+                                        <Button x:Name="RemoveAllEnvRowsButton"
+                                                Theme="{StaticResource PatriotRedButton}"
+                                                Content="Remove all"
+                                                Padding="14,6"
+                                                Margin="0,0,0,6"
+                                                ToolTip.Tip="Remove every variable for this runner"
+                                                Click="RemoveAllEnvRows_Click"/>
+                                    </WrapPanel>
+
+                                    <TextBlock x:Name="LaunchOptionsStatusText"
+                                               FontSize="12"
+                                               Foreground="#94A3B8"
+                                               TextWrapping="Wrap"/>
+                                </StackPanel>
+                            </Expander>
+                        </Border>
+
+
                         <!-- Launcher Updates Card -->
                         <Border Background="#212838"
                                 BorderBrush="#2E3A52"
@@ -2035,156 +2223,6 @@
                         </Border>
 
 <!-- Recommended settings + Launch options in one collapsible card -->
-                        <Border x:Name="LaunchOptionsCard"
-                                Background="#212838"
-                                BorderBrush="#2E3A52"
-                                BorderThickness="1"
-                                CornerRadius="12"
-                                Padding="20,16,20,18"
-                                Margin="0,0,0,16">
-                            <Expander x:Name="RunnerSettingsExpander" Theme="{StaticResource CardExpanderStyle}" IsExpanded="False">
-                                <Expander.Header>
-                                    <StackPanel>
-                                        <TextBlock Text="Recommended Settings &amp; Launch Options" FontSize="15" FontWeight="Bold" Foreground="#F8FAFC"/>
-                                        <TextBlock Text="What each runner's project recommends (pick your GPU on the Launch screen) and your own extra arguments and variables for it. Yours win over the recommended ones."
-                                                   FontSize="12" Foreground="#94A3B8" TextWrapping="Wrap" Margin="0,4,0,0"/>
-                                    </StackPanel>
-                                </Expander.Header>
-                                <StackPanel>
-                                    <TextBlock Text="Recommended settings" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,8"/>
-                                    <ToggleButton x:Name="UseRecommendedToggle"
-                                                  Theme="{StaticResource SwitchToggleStyle}"
-                                                  Content="Recommended settings: ON"
-                                                  HorizontalAlignment="Left"
-                                                  Height="34" Padding="14,0"
-                                                  IsCheckedChanged="UseRecommended_Changed"/>
-                                    <TextBlock x:Name="RecommendedTitleText" FontSize="13" FontWeight="SemiBold" Foreground="#F8FAFC" Margin="0,14,0,6"/>
-                                    <TextBox x:Name="RecommendedBodyText"
-                                             IsReadOnly="True" TextWrapping="Wrap" FontFamily="{StaticResource MonoFont}" FontSize="11.5"
-                                             Foreground="#CBD5E1" Background="#131823" BorderBrush="#2E3A52"
-                                             Padding="10,8" MaxHeight="260" ScrollViewer.VerticalScrollBarVisibility="Auto"/>
-
-                                    <Border Height="1" Background="#2E3A52" Margin="0,18,0,16"/>
-
-                                    <TextBlock Text="Launch options" FontSize="13.5" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,12"/>
-                                    <TextBlock Text="RUNNER" Theme="{StaticResource FieldLabel}"/>
-                                    <ComboBox x:Name="LaunchOptionsRunnerBox"
-                                              Theme="{StaticResource ModernComboBox}"
-                                              DisplayMemberBinding="{Binding Name}"
-                                              AutomationProperties.Name="Runner"
-                                              Margin="0,0,0,16"
-                                              SelectionChanged="LaunchOptionsRunner_SelectionChanged"/>
-
-                                    <TextBlock Text="EXTRA ARGUMENTS" Theme="{StaticResource FieldLabel}"/>
-                                    <TextBox x:Name="LaunchOptionsArgsBox" FlowDirection="LeftToRight"
-                                             Theme="{StaticResource ModernTextBox}"
-                                             FontFamily="{StaticResource MonoFont}"
-                                             AutomationProperties.Name="Extra arguments"
-                                             ToolTip.Tip="Added after the runner's own arguments, e.g. --console series-s"
-                                             Margin="0,0,0,16"
-                                             TextChanged="LaunchOptionsArgs_TextChanged"/>
-
-                                    <TextBlock Text="ENVIRONMENT VARIABLES" Theme="{StaticResource FieldLabel}"/>
-
-                                    <!-- Column headers -->
-                                    <Grid x:Name="LaunchEnvHeader" Margin="0,0,0,4">
-                                        <Grid.ColumnDefinitions>
-                                            <ColumnDefinition Width="3*"/>
-                                            <ColumnDefinition Width="22"/>
-                                            <ColumnDefinition Width="2*"/>
-                                            <ColumnDefinition Width="44"/>
-                                        </Grid.ColumnDefinitions>
-                                        <TextBlock Grid.Column="0" Text="Name" FontSize="11" Foreground="{DynamicResource Text.Tertiary}" Margin="4,0,0,0"/>
-                                        <TextBlock Grid.Column="2" Text="Value" FontSize="11" Foreground="{DynamicResource Text.Tertiary}" Margin="4,0,0,0"/>
-                                    </Grid>
-
-                                    <!-- One row per variable -->
-                                    <ItemsControl x:Name="LaunchEnvRows">
-                                        <ItemsControl.ItemTemplate>
-                                            <DataTemplate>
-                                                <Grid Margin="0,0,0,4" ToolTip.Tip="{Binding Error}">
-                                                    <Grid.ColumnDefinitions>
-                                                        <ColumnDefinition Width="3*"/>
-                                                        <ColumnDefinition Width="22"/>
-                                                        <ColumnDefinition Width="2*"/>
-                                                        <ColumnDefinition Width="44"/>
-                                                    </Grid.ColumnDefinitions>
-                                                    <TextBox Grid.Column="0"
-                                                             Theme="{StaticResource EnvRowBox}" FlowDirection="LeftToRight"
-                                                             AutomationProperties.Name="Variable name"
-                                                             Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}"/>
-                                                    <TextBlock Grid.Column="1"
-                                                               Text="="
-                                                               FontFamily="{StaticResource MonoFont}"
-                                                               FontSize="14"
-                                                               Foreground="{DynamicResource Text.Tertiary}"
-                                                               HorizontalAlignment="Center"
-                                                               VerticalAlignment="Center"/>
-                                                    <TextBox Grid.Column="2"
-                                                             Theme="{StaticResource EnvRowBox}" FlowDirection="LeftToRight"
-                                                             AutomationProperties.Name="Variable value"
-                                                             Text="{Binding Value, UpdateSourceTrigger=PropertyChanged}"/>
-                                                    <Button Grid.Column="3"
-                                                            Theme="{StaticResource SecondaryButton}"
-                                                            Content="✕"
-                                                            FontSize="12"
-                                                            Padding="0,4"
-                                                            Margin="8,0,0,0"
-                                                            ToolTip.Tip="Remove"
-                                                            AutomationProperties.Name="Remove variable"
-                                                            Tag="{Binding}"
-                                                            Click="RemoveEnvRow_Click"/>
-                                                </Grid>
-                                            </DataTemplate>
-                                        </ItemsControl.ItemTemplate>
-                                    </ItemsControl>
-
-                                    <TextBlock x:Name="LaunchEnvEmptyText"
-                                               Text="None yet. Add one, or paste a list of NAME=value lines."
-                                               FontSize="12"
-                                               Foreground="{DynamicResource Text.Tertiary}"
-                                               Margin="2,2,0,10"/>
-
-                                    <WrapPanel Margin="0,6,0,12">
-                                        <Button x:Name="AddEnvRowButton"
-                                                Theme="{StaticResource PatriotBlueButton}"
-                                                Content="+ Add"
-                                                Padding="14,6"
-                                                Margin="0,0,8,6"
-                                                ToolTip.Tip="Add a variable"
-                                                Click="AddEnvRow_Click"/>
-                                        <Button x:Name="PasteEnvListButton"
-                                                Theme="{StaticResource SecondaryButton}"
-                                                Content="Paste list"
-                                                Padding="14,6"
-                                                Margin="0,0,8,6"
-                                                ToolTip.Tip="Add NAME=value lines from the clipboard"
-                                                Click="PasteEnvList_Click"/>
-                                        <Button x:Name="CopyEnvListButton"
-                                                Theme="{StaticResource SecondaryButton}"
-                                                Content="Copy list"
-                                                Padding="14,6"
-                                                Margin="0,0,8,6"
-                                                ToolTip.Tip="Copy these variables as NAME=value lines"
-                                                Click="CopyEnvList_Click"/>
-                                        <Button x:Name="RemoveAllEnvRowsButton"
-                                                Theme="{StaticResource PatriotRedButton}"
-                                                Content="Remove all"
-                                                Padding="14,6"
-                                                Margin="0,0,0,6"
-                                                ToolTip.Tip="Remove every variable for this runner"
-                                                Click="RemoveAllEnvRows_Click"/>
-                                    </WrapPanel>
-
-                                    <TextBlock x:Name="LaunchOptionsStatusText"
-                                               FontSize="12"
-                                               Foreground="#94A3B8"
-                                               TextWrapping="Wrap"/>
-                                </StackPanel>
-                            </Expander>
-                        </Border>
-
-
 <!-- Storage: Runners & Pipeline Cache (collapsed until clicked) -->
                         <Border Background="#212838"
                                 BorderBrush="#2E3A52"
@@ -2206,7 +2244,7 @@
                                             Content="Cool Start (Reset)"
                                             Padding="12,6"
                                             Margin="0,0,8,0"
-                                            ToolTip.Tip="Delete all runners, cache, and Americas Launcher local files to start fresh"
+                                            ToolTip.Tip="Delete all runners, cache, and CoilLauncher local files to start fresh"
                                             Click="CoolStart_Click"/>
                                     <Button Theme="{StaticResource SecondaryButton}"
                                             Content="Refresh Sizes"

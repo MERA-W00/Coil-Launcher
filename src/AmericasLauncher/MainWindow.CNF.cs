@@ -1035,6 +1035,9 @@ public partial class MainWindow
         if (File.Exists(ps1))
             foreach (var m in File.ReadLines(ps1).Select(l => System.Text.RegularExpressions.Regex.Match(l, @"^\s*\$env:(LARP_\w+)\s*=\s*'([^']*)'\s*$")))
                 if (m.Success && env.GetValueOrDefault(m.Groups[1].Value) == null) env[m.Groups[1].Value] = m.Groups[2].Value;
+        // Pre-Ada NVIDIA GPUs (RTX 20/30, RTX A-series) fail with 0xbad00001 on DLSS Frame Gen; default to FSR FG.
+        if (Proton.HasNvidia && !Proton.NvidiaSupportsDlssFg && env.GetValueOrDefault("LARP_FRAME_GENERATOR") == null)
+            env["LARP_FRAME_GENERATOR"] = "fsr";
 
         var logs = Path.Combine(here, "logs");
         foreach (var d in new[] { Path.Combine(here, "cache"), Path.Combine(here, "data"), logs }) Directory.CreateDirectory(d);

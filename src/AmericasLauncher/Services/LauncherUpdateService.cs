@@ -45,7 +45,7 @@ public sealed class LauncherUpdateService
     }
 
     // Linux builds are released from their own repository.
-    private static readonly string Repo = OperatingSystem.IsLinux() ? "isaac-btw/AmericasLauncher-linux" : "isaac-btw/AmericasLauncher";
+    private static readonly string Repo = "MERA-W00/Coil-Launcher";
     private static readonly string LatestReleaseApi = $"https://api.github.com/repos/{Repo}/releases/latest";
 
     /// <summary>
