@@ -343,6 +343,8 @@ Failed to delete {0}: {1} ||| Impossibile eliminare {0}: {1}
 No GitHub URL is set for this runner yet. ||| Nessun URL GitHub impostato per questo runner.
 Could not open browser: {0} ||| Impossibile aprire il browser: {0}
 Before you launch ||| Prima di avviare
+Local folder... ||| Cartella locale...
+Use a local source folder instead of a GitHub URL: nothing is downloaded, updated or checked. ||| Usa una cartella sorgente locale invece di un URL GitHub: nulla viene scaricato, aggiornato o controllato.
 Before the game starts: ||| Prima dell'avvio del gioco:
 • The Pipeline option no longer exists. The game already collects its cache while you play. By the second or third time you play, the pipelines are built. ||| • L'opzione Pipeline non esiste più. Il gioco popola la cache mentre giochi. Al secondo o terzo avvio le pipeline saranno compilate.
 • The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, try the other Xbox Series version. ||| • L'opzione Xbox Series S / X non funziona con alcuni runner. In caso di schermata nera o arresto anomalo, prova l'altra versione di Xbox Series.

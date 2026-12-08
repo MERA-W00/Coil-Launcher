@@ -58,6 +58,9 @@ public sealed class AppConfig
     public string CustomRunner2GitUrl { get; set; } = "";
     public string CustomRunner3GitUrl { get; set; } = "";
 
+    /// <summary>Custom Runner id ("custom", "custom2", "custom3") -> a local source folder, used instead of the GitHub URL.</summary>
+    public Dictionary<string, string> CustomRunnerLocalFolders { get; set; } = new();
+
     /// <summary>Runner id -> true when Xbox Series S is chosen (legacy, migrated to ConsoleMode).</summary>
     public Dictionary<string, bool> SeriesS { get; set; } = new();
 

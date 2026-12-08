@@ -333,6 +333,8 @@ Failed to delete {0}: {1} ||| {0} silinemedi: {1}
 No GitHub URL is set for this runner yet. ||| Bu runner için henüz bir GitHub adresi ayarlanmadı.
 Could not open browser: {0} ||| Tarayıcı açılamadı: {0}
 Before you launch ||| Başlatmadan önce
+Local folder... ||| Yerel klasör...
+Use a local source folder instead of a GitHub URL: nothing is downloaded, updated or checked. ||| GitHub URL'si yerine yerel bir kaynak klasörü kullan: hiçbir şey indirilmez, güncellenmez veya denetlenmez.
 Before the game starts: ||| Oyun başlamadan önce:
 • The Pipeline option no longer exists. The game already collects its cache while you play. By the second or third time you play, the pipelines are built. ||| • Pipeline seçeneği artık yok. Oyun önbelleğini oynarken zaten toplar. İkinci veya üçüncü oynayışta pipeline'lar oluşturulmuş olur.
 • The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, try the other Xbox Series version. ||| • Xbox Series S / X seçeneği bazı runner'larla çalışmaz. Siyah ekran veya çökme alırsanız diğer Xbox Series sürümünü deneyin.

@@ -327,6 +327,8 @@ Failed to delete {0}: {1} ||| 删除 {0} 失败：{1}
 No GitHub URL is set for this runner yet. ||| 此运行器尚未设置 GitHub 网址。
 Could not open browser: {0} ||| 无法打开浏览器：{0}
 Before you launch ||| 启动之前
+Local folder... ||| 本地文件夹…
+Use a local source folder instead of a GitHub URL: nothing is downloaded, updated or checked. ||| 使用本地源文件夹代替 GitHub 网址：不会下载、更新或检查任何内容。
 Before the game starts: ||| 游戏开始前：
 • The Pipeline option no longer exists. The game already collects its cache while you play. By the second or third time you play, the pipelines are built. ||| • 管线选项已不存在。游戏会在游玩时自行收集缓存。到第二次或第三次游玩时，管线就已构建完成。
 • The Xbox Series S / X option does not work with some runners. If you get a black screen or a crash, try the other Xbox Series version. ||| • Xbox Series S / X 选项在某些运行器上无效。如果出现黑屏或崩溃，请尝试另一个 Xbox Series 版本。

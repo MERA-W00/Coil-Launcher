@@ -66,7 +66,7 @@ public partial class MainWindow : Window
             if (customProfile != null && !string.IsNullOrWhiteSpace(url))
                 customProfile.GitUrl = url;
             var (box, _) = CustomUi(id);
-            if (box != null) box.Text = url;
+            if (box != null) box.Text = CustomLocal(id) is { Length: > 0 } local ? local : url;
         }
         _launchStore = LaunchOptionsStore.Load();   // never throws; an unreadable file is set aside
         if (_launchStore.LoadProblem != null) Log("[!] " + _launchStore.LoadProblem);
@@ -77,6 +77,7 @@ public partial class MainWindow : Window
         RunnerBox.ItemsSource = _launchProfiles;
         RunnerService.CustomRunnersRoot = _config.CustomRunnersDir;
         RunnerService.CustomCacheRoot = _config.CustomCacheDir;
+        RunnerService.LocalSources = _config.CustomRunnerLocalFolders;
 
         RunnerBox.SelectedItem = _launchProfiles.FirstOrDefault(p => p.Id == _config.SelectedRunnerId) ?? _launchProfiles.FirstOrDefault();
         GameFolderBox.Text = _config.GameFolder;
@@ -300,6 +301,17 @@ public partial class MainWindow : Window
         }
     }
 
+    /// <summary>A Custom Runner's local source folder ("" when it uses a GitHub URL).</summary>
+    private string CustomLocal(string id) =>
+        _config.CustomRunnerLocalFolders.TryGetValue(id.ToLowerInvariant(), out var dir) ? dir : "";
+
+    private void SetCustomLocal(string id, string dir)
+    {
+        if (string.IsNullOrWhiteSpace(dir)) _config.CustomRunnerLocalFolders.Remove(id.ToLowerInvariant());
+        else _config.CustomRunnerLocalFolders[id.ToLowerInvariant()] = dir;
+        RunnerService.LocalSources = _config.CustomRunnerLocalFolders;
+    }
+
     private (TextBox? Box, TextBlock? Status) CustomUi(string id) => id.ToLowerInvariant() switch
     {
         "custom2" => (CustomRunner2UrlBox, CustomRunner2UrlStatusText),
@@ -310,25 +322,48 @@ public partial class MainWindow : Window
     private void CustomRunnerUrlSave_Click(object sender, RoutedEventArgs e) =>
         SaveCustomUrl((sender as FrameworkElement)?.Tag as string ?? "custom");
 
+    /// <summary>Picks a local source folder for a Custom Runner and fills its box.</summary>
+    private void CustomRunnerLocalBrowse_Click(object sender, RoutedEventArgs e)
+    {
+        var id = (sender as FrameworkElement)?.Tag as string ?? "custom";
+        var dlg = new OpenFolderDialog { Title = Localizer.T("Select the local source folder") };
+        if (CustomLocal(id) is { Length: > 0 } current && Directory.Exists(current)) dlg.InitialDirectory = current;
+        if (dlg.ShowDialog(this) != true || string.IsNullOrWhiteSpace(dlg.FolderName)) return;
+        var (box, _) = CustomUi(id);
+        if (box != null) box.Text = dlg.FolderName;
+        SaveCustomUrl(id);
+    }
+
     private void SaveCustomUrl(string id)
     {
         var (box, status) = CustomUi(id);
-        var url = (box?.Text ?? "").Trim().TrimEnd('/');
-        if (url.EndsWith(".git", StringComparison.OrdinalIgnoreCase))
-            url = url[..^4];
-
-        SetCustomUrl(id, url);
+        var text = (box?.Text ?? "").Trim().TrimEnd('/');
+        // The box takes a GitHub URL or a local source folder: an existing folder is used as it is.
+        var local = text.Length > 0 && Directory.Exists(text) ? Path.GetFullPath(text) : "";
+        if (local.Length > 0)
+        {
+            SetCustomLocal(id, local);
+            SetCustomUrl(id, "");
+        }
+        else
+        {
+            if (text.EndsWith(".git", StringComparison.OrdinalIgnoreCase)) text = text[..^4];
+            SetCustomLocal(id, "");
+            SetCustomUrl(id, text);
+        }
         _configService.Save(_config);
 
         var custom = _profiles.FirstOrDefault(p => string.Equals(p.Id, id, StringComparison.OrdinalIgnoreCase));
-        if (custom != null) custom.GitUrl = url;
+        if (custom != null) custom.GitUrl = CustomUrl(id);
 
         if (status != null)
         {
-            status.Text = string.IsNullOrWhiteSpace(url)
-                ? "Cleared. This Custom Runner's buttons are disabled until a GitHub URL is set."
-                : $"Saved: {url}";
-            status.Foreground = string.IsNullOrWhiteSpace(url) ? Brushes.Orange : Brushes.LimeGreen;
+            status.Text = local.Length > 0
+                ? $"Local source saved: {local} (nothing is downloaded, updated or checked for it)"
+                : string.IsNullOrWhiteSpace(CustomUrl(id))
+                    ? "Cleared. This Custom Runner's buttons are disabled until a GitHub URL or a local folder is set."
+                    : $"Saved: {CustomUrl(id)}";
+            status.Foreground = local.Length > 0 || !string.IsNullOrWhiteSpace(CustomUrl(id)) ? Brushes.LimeGreen : Brushes.Orange;
         }
 
         UpdateRunnerLegendAndButtons(Selected);
@@ -2153,7 +2188,10 @@ public partial class MainWindow : Window
         foreach (var p in _profiles.Where(p => p.IsCustom))
         {
             var url = (p.GitUrl ?? "").Trim();
-            links.Add(new RunnerLink(p.Name, url.Length == 0 ? "No GitHub URL set yet. Set it in Custom Runners above." : url, url));
+            var local = CustomLocal(p.Id);
+            links.Add(new RunnerLink(p.Name,
+                url.Length > 0 ? url : local.Length > 0 ? "Local: " + local : "No GitHub URL set yet. Set it in Custom Runners above.",
+                url.Length > 0 ? url : local));
         }
         foreach (var (name, url) in new[]
         {
@@ -2184,6 +2222,7 @@ public partial class MainWindow : Window
     {
         if (sender is not Button { Tag: RunnerLink link }) return;
         var url = link.Url.Trim();
+        if (Directory.Exists(url)) { OpenFolder(url); return; }
         if (string.IsNullOrWhiteSpace(url))
         {
             LocBox.Show("No GitHub URL is set for this runner yet.", "Runners", MessageBoxButton.OK, MessageBoxImage.Information);
@@ -2319,7 +2358,8 @@ public partial class MainWindow : Window
     private bool IsMissingCustomUrl(RunnerProfile? profile) =>
         profile != null &&
         IsCustomId(profile.Id) &&
-        string.IsNullOrWhiteSpace(CustomUrl(profile.Id));
+        string.IsNullOrWhiteSpace(CustomUrl(profile.Id)) &&
+        string.IsNullOrWhiteSpace(CustomLocal(profile.Id));
 
     private void SetBusy(bool busy)
     {

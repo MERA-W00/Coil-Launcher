@@ -1906,13 +1906,20 @@
                                              BorderThickness="1"
                                              Padding="10,8"
                                              FontSize="12.5"/>
-                                    <Button Grid.Column="1"
-                                            Content="Save"
-                                            Tag="custom"
-                                            Theme="{StaticResource PatriotBlueButton}"
-                                            Margin="10,0,0,0"
-                                            Padding="18,8"
-                                            Click="CustomRunnerUrlSave_Click"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                                        <Button Content="Save"
+                                                Tag="custom"
+                                                Theme="{StaticResource PatriotBlueButton}"
+                                                Padding="18,8"
+                                                Click="CustomRunnerUrlSave_Click"/>
+                                        <Button Content="Local folder..."
+                                                Tag="custom"
+                                                Theme="{StaticResource SecondaryButton}"
+                                                Margin="8,0,0,0"
+                                                Padding="12,8"
+                                                ToolTip.Tip="Use a local source folder instead of a GitHub URL: nothing is downloaded, updated or checked."
+                                                Click="CustomRunnerLocalBrowse_Click"/>
+                                    </StackPanel>
                                 </Grid>
                                 <TextBlock x:Name="CustomRunnerUrlStatusText"
                                            FontSize="12"
@@ -1933,13 +1940,20 @@
                                              BorderThickness="1"
                                              Padding="10,8"
                                              FontSize="12.5"/>
-                                    <Button Grid.Column="1"
-                                            Content="Save"
-                                            Tag="custom2"
-                                            Theme="{StaticResource PatriotBlueButton}"
-                                            Margin="10,0,0,0"
-                                            Padding="18,8"
-                                            Click="CustomRunnerUrlSave_Click"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                                        <Button Content="Save"
+                                                Tag="custom2"
+                                                Theme="{StaticResource PatriotBlueButton}"
+                                                Padding="18,8"
+                                                Click="CustomRunnerUrlSave_Click"/>
+                                        <Button Content="Local folder..."
+                                                Tag="custom2"
+                                                Theme="{StaticResource SecondaryButton}"
+                                                Margin="8,0,0,0"
+                                                Padding="12,8"
+                                                ToolTip.Tip="Use a local source folder instead of a GitHub URL: nothing is downloaded, updated or checked."
+                                                Click="CustomRunnerLocalBrowse_Click"/>
+                                    </StackPanel>
                                 </Grid>
                                 <TextBlock x:Name="CustomRunner2UrlStatusText"
                                            FontSize="12"
@@ -1960,13 +1974,20 @@
                                              BorderThickness="1"
                                              Padding="10,8"
                                              FontSize="12.5"/>
-                                    <Button Grid.Column="1"
-                                            Content="Save"
-                                            Tag="custom3"
-                                            Theme="{StaticResource PatriotBlueButton}"
-                                            Margin="10,0,0,0"
-                                            Padding="18,8"
-                                            Click="CustomRunnerUrlSave_Click"/>
+                                    <StackPanel Grid.Column="1" Orientation="Horizontal" Margin="10,0,0,0">
+                                        <Button Content="Save"
+                                                Tag="custom3"
+                                                Theme="{StaticResource PatriotBlueButton}"
+                                                Padding="18,8"
+                                                Click="CustomRunnerUrlSave_Click"/>
+                                        <Button Content="Local folder..."
+                                                Tag="custom3"
+                                                Theme="{StaticResource SecondaryButton}"
+                                                Margin="8,0,0,0"
+                                                Padding="12,8"
+                                                ToolTip.Tip="Use a local source folder instead of a GitHub URL: nothing is downloaded, updated or checked."
+                                                Click="CustomRunnerLocalBrowse_Click"/>
+                                    </StackPanel>
                                 </Grid>
                                 <TextBlock x:Name="CustomRunner3UrlStatusText"
                                            FontSize="12"
