@@ -93,6 +93,13 @@ public partial class MainWindow
         }
     }
 
+    /// <summary>
+    /// Linux: Community CNF-Larp's Linux build is installed, so Play runs its linux/run.sh. Without a tag from Install
+    /// (a manual extract), its linux/run.sh tells.
+    /// </summary>
+    private bool CnfLinuxBuild => OperatingSystem.IsLinux() && CnfActive == CnfRunner.Community
+        && (CnfActiveTag is "" or "manual" ? File.Exists(Path.Combine(CnfFolderPath, "linux", "run.sh")) : _config.CnfCommunityLinux);
+
     private bool _cnfExpanded;
 
     /// <summary>CNF files are present. The launcher's own Install also records a tag in the
@@ -258,7 +265,8 @@ public partial class MainWindow
         // Linux: no PowerShell under Proton (CnfConfigureAsync, CnfRunLinuxAsync).
         if (OperatingSystem.IsLinux())
             description = description.Replace("then runs configure.cmd in the log below. Play runs series-s.cmd or series-x.cmd.",
-                "then writes your Game Folder into options.ini. Play starts bin\\larp.exe through Proton.");
+                "then writes your Game Folder into options.ini. Play starts bin\\larp.exe through Proton.")
+                + (runner == CnfRunner.Community ? " Install old also lists the Linux builds: Play starts their linux/run.sh." : "");
         CnfHeaderDescription.Text = Localizer.T(description);
         RefreshCnfPaths();
         LoadCnfSettings();
@@ -574,9 +582,9 @@ public partial class MainWindow
         var stack = new StackPanel();
         foreach (var (tag, url, pre, baseLabel) in list)
         {
-            // The installed mark goes on the Windows build of the installed tag only.
+            // The installed mark goes on the installed build of the installed tag only.
             var isInstalled = string.Equals(tag, CnfActiveTag, StringComparison.OrdinalIgnoreCase)
-                              && (baseLabel == tag || baseLabel.EndsWith(" Windows", StringComparison.Ordinal));
+                              && (baseLabel == tag || baseLabel.EndsWith(CnfLinuxBuild ? " Linux" : " Windows", StringComparison.Ordinal));
             var label = baseLabel + (pre ? "  (experimental)" : "") + (isInstalled ? "  (installed)" : "");
             var button = new Button
             {
@@ -668,6 +676,8 @@ public partial class MainWindow
                 }
             }
             CnfActiveTag = tag;
+            if (CnfActive == CnfRunner.Community)
+                _config.CnfCommunityLinux = CommunityFileName(url).Contains("linux", StringComparison.OrdinalIgnoreCase);
             _configService.Save(_config);
             _cnfLatestTag = tag;
             _cnfNote = null;
@@ -876,6 +886,30 @@ public partial class MainWindow
     private void CnfStop_Click(object sender, RoutedEventArgs e) => _cnfCts?.Cancel();
 
     /// <summary>
+    /// Linux build of Community CNF-Larp: its linux/setup.sh (its own Proton prefix, Microsoft's d3dcompiler_47 through
+    /// winetricks), then linux/run.sh, which picks the Proton and the GPU's switches and shows play.log.
+    /// </summary>
+    private async Task<int> CnfRunScriptAsync(string here, string title, List<string> larpArgs, Dictionary<string, string?> env,
+        Action<string> line, CancellationToken ct)
+    {
+        // umu-run, and a GE-Proton for a computer without Steam's.
+        await Proton.EnsureAsync(line, ct);
+        if (Tools.Find("umu-run") == null) env["PATH"] = Path.GetDirectoryName(Proton.UmuRun) + ":" + Environment.GetEnvironmentVariable("PATH");
+        var linux = Path.Combine(here, "linux");
+        List<string> setup = [Path.Combine(linux, "setup.sh")];
+        if (Tools.Find("winetricks") == null && !await Tools.EnsureAsync(new Models.Dependency { Name = "winetricks", Check = "command:winetricks" }, line, ct))
+        {
+            line("Without winetricks, Microsoft's d3dcompiler_47 is left out: host ray tracing stays off.");
+            setup.Add("--skip-d3dcompiler");
+        }
+        var code = await ProcessRunner.RunInteractiveAsync("bash", "", here, line, _ => { }, ct, env, closeInput: true, argumentList: setup);
+        if (code != 0) line($"linux/setup.sh ended with code {code}.");
+        // The second "--" reaches larp.exe: what follows it goes to the game.
+        return await ProcessRunner.RunInteractiveAsync("bash", "", here, line, send => { _cnfSend = send; }, ct, env,
+            argumentList: [Path.Combine(linux, "run.sh"), title, .. larpArgs, "--", "--", "-skipToIIS"], limitMemory: true);
+    }
+
+    /// <summary>
     /// Writes the game's folder where CNF reads it: options.ini's game_dir line (packages from 2026-12-05 on) and
     /// game-dir.txt (older ones). Linux: as CNF sees it under Proton (Z:\...). An options.ini without a game_dir
     /// line is an older package's, which would refuse the key, so it is left alone.
@@ -938,6 +972,8 @@ public partial class MainWindow
         var ini = Path.Combine(here, "options.ini");
 
         // options.ini: `key = value` lines, `;` or `#` starts a comment. A key left out has the value below.
+        // Original CNF's scheme (bin\options.ps1) also has the output size, add-ons and bindings.ini; Larpcity's and Larp-AMD's have not.
+        var original = File.Exists(Path.Combine(bin, "options.ps1"));
         var opt = new Dictionary<string, string>
         {
             ["game_dir"] = "", ["frame_rate"] = "60", ["resolution"] = "default", ["stream_budget"] = "default", ["licenses"] = "all"
@@ -987,13 +1023,18 @@ public partial class MainWindow
         env["LARP_CACHE_DIR"] = Proton.WinPath(Path.Combine(here, "cache"));
         env["LARP_DATA_DIR"] = Proton.WinPath(Path.Combine(here, "data"));
         env["LARP_FRAME_RATE"] = opt["frame_rate"];
-        if (opt["resolution"] != "default") env["LARP_RESOLUTION"] = opt["resolution"];
+        if (original && opt["resolution"] != "default") env["LARP_RESOLUTION"] = opt["resolution"];
         env["LARP_DLSS_PATH"] = Proton.WinPath(Path.Combine(bin, "dlss"));
         env["LARP_FSR_PATH"] = Proton.WinPath(Path.Combine(bin, "fsr"));
-        if (owned.Count > 0) env["LARP_OWNED"] = string.Join(',', owned.Select(n => CnfAddons[n]));
+        if (original && owned.Count > 0) env["LARP_OWNED"] = string.Join(',', owned.Select(n => CnfAddons[n]));
         // Mouse and keyboard as a pad while bindings.ini sits beside options.ini.
         var bindings = Path.Combine(here, "bindings.ini");
-        if (File.Exists(bindings)) env["LARP_MNK_BINDINGS"] = Proton.WinPath(bindings);
+        if (original && File.Exists(bindings)) env["LARP_MNK_BINDINGS"] = Proton.WinPath(bindings);
+        // The fixed switches of the package's launch.ps1 ($env:LARP_TRAINER = '1' and the like).
+        var ps1 = Path.Combine(bin, "launch.ps1");
+        if (File.Exists(ps1))
+            foreach (var m in File.ReadLines(ps1).Select(l => System.Text.RegularExpressions.Regex.Match(l, @"^\s*\$env:(LARP_\w+)\s*=\s*'([^']*)'\s*$")))
+                if (m.Success && env.GetValueOrDefault(m.Groups[1].Value) == null) env[m.Groups[1].Value] = m.Groups[2].Value;
 
         var logs = Path.Combine(here, "logs");
         foreach (var d in new[] { Path.Combine(here, "cache"), Path.Combine(here, "data"), logs }) Directory.CreateDirectory(d);
@@ -1004,10 +1045,18 @@ public partial class MainWindow
         if (opt["stream_budget"] != "default") args += $" --stream-budget {opt["stream_budget"]}";
         args += " -- -skipToIIS";
         line($"game: {Proton.WinPath(title)}, as an Xbox Series {(seriesS ? "S" : "X")}");
-        line($"options.ini: {opt["frame_rate"]} frames a second, output size {opt["resolution"]}, stream budget {opt["stream_budget"]}, add-ons owned: {(owned.Count > 0 ? string.Join(", ", owned) : "none")}");
+        line(original ? $"options.ini: {opt["frame_rate"]} frames a second, output size {opt["resolution"]}, stream budget {opt["stream_budget"]}, add-ons owned: {(owned.Count > 0 ? string.Join(", ", owned) : "none")}"
+            : $"options.ini: {opt["frame_rate"]} frames a second, stream budget {opt["stream_budget"]}");
         var absent = CnfLibraries.Missing(bin);
         if (absent.Count > 0) line($"not in bin\\: {string.Join(", ", absent)} (the game runs without)");
         line($"log:  {log}");
+        if (CnfLinuxBuild)
+        {
+            List<string> larpArgs = seriesS ? ["--console", "series-s"] : [];
+            if (opt["stream_budget"] != "default") larpArgs.AddRange(["--stream-budget", opt["stream_budget"]]);
+            env["LARP_LINUX_LOG"] = log;
+            return await CnfRunScriptAsync(here, title, larpArgs, env, line, ct);
+        }
 
         await using var playLog = new StreamWriter(log, append: false) { AutoFlush = true };
         var gate = new object();
