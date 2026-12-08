@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=CoilLauncher
+Comment=Install, build and launch the community runners
+Exec=CoilLauncher
+Icon=coil-launcher
+Categories=Game;
+Terminal=false
+StartupWMClass=CoilLauncher

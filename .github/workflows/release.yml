@@ -35,11 +35,11 @@ jobs:
         run: dotnet --list-sdks
 
       - name: Restore dependencies
-        run: dotnet restore src/AmericasLauncher/AmericasLauncher.csproj --verbosity normal
+        run: dotnet restore src/CoilLauncher/CoilLauncher.csproj --verbosity normal
 
       - name: Publish (self-contained, single-file)
         run: >
-          dotnet publish src/AmericasLauncher/AmericasLauncher.csproj
+          dotnet publish src/CoilLauncher/CoilLauncher.csproj
           -c Release
           -r win-x64
           --self-contained true
@@ -50,7 +50,7 @@ jobs:
           -o publish
 
       - name: Zip output
-        run: Compress-Archive -Path publish\* -DestinationPath AmericasLauncher-${{ github.ref_name }}-win-x64.zip
+        run: Compress-Archive -Path publish\* -DestinationPath CoilLauncher-${{ github.ref_name }}-win-x64.zip
 
       # These notes are also what the launcher shows in its "Updated to ..." popup.
       - name: Prepare release notes
@@ -66,9 +66,9 @@ jobs:
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Americas Launcher ${{ github.ref_name }}
+          name: CoilLauncher ${{ github.ref_name }}
           body_path: notes.md
-          files: AmericasLauncher-${{ github.ref_name }}-win-x64.zip
+          files: CoilLauncher-${{ github.ref_name }}-win-x64.zip
           draft: false
           prerelease: false
 
@@ -107,8 +107,8 @@ jobs:
       - name: Add to the GitHub Release
         uses: softprops/action-gh-release@v2
         with:
-          name: Americas Launcher ${{ github.ref_name }}
+          name: CoilLauncher ${{ github.ref_name }}
           body_path: notes.md
           files: |
-            dist/AmericasLauncher-${{ github.ref_name }}-linux-x64.tar.gz
-            dist/AmericasLauncher-${{ github.ref_name }}-linux-x64.AppImage
+            dist/CoilLauncher-${{ github.ref_name }}-linux-x64.tar.gz
+            dist/CoilLauncher-${{ github.ref_name }}-linux-x64.AppImage

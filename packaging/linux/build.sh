@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Builds the Linux release: dist/AmericasLauncher-v<version>-linux-x64.tar.gz and .AppImage
+# Builds the Linux release: dist/CoilLauncher-v<version>-linux-x64.tar.gz and .AppImage
 # (the file names the launcher's self-update looks for). Usage: packaging/linux/build.sh 2.1.5
 set -euo pipefail
 version=${1:?version, e.g. 2.1.5}
@@ -8,9 +8,9 @@ here=$root/packaging/linux
 out=$root/dist
 work=$(mktemp -d)
 trap 'rm -rf "$work"' EXIT
-name=AmericasLauncher-v$version-linux-x64
+name=CoilLauncher-v$version-linux-x64
 
-dotnet publish "$root/src/AmericasLauncher.Linux/AmericasLauncher.Linux.csproj" -c Release -r linux-x64 --self-contained true \
+dotnet publish "$root/src/CoilLauncher.Linux/CoilLauncher.Linux.csproj" -c Release -r linux-x64 --self-contained true \
   -p:Version="$version" -p:PublishSingleFile=true -p:IncludeNativeLibrariesForSelfExtract=true -p:DebugType=none \
   -o "$work/$name"
 
@@ -20,13 +20,13 @@ tar -C "$work" -czf "$out/$name.tar.gz" "$name"
 app=$work/AppDir
 mkdir -p "$app/usr/bin"
 cp -r "$work/$name/." "$app/usr/bin/"
-cp "$here/americas-launcher.desktop" "$app/"
+cp "$here/coil-launcher.desktop" "$app/"
 if im=$(command -v magick || command -v convert); then
-  "$im" "$root/src/AmericasLauncher/assets/logo.png" -resize 256x256 -background none -gravity center -extent 256x256 "$app/americas-launcher.png"
+  "$im" "$root/src/CoilLauncher/assets/logo.png" -resize 256x256 -background none -gravity center -extent 256x256 "$app/coil-launcher.png"
 else
-  cp "$root/src/AmericasLauncher/assets/logo.png" "$app/americas-launcher.png"
+  cp "$root/src/CoilLauncher/assets/logo.png" "$app/coil-launcher.png"
 fi
-ln -s usr/bin/AmericasLauncher "$app/AppRun"
+ln -s usr/bin/CoilLauncher "$app/AppRun"
 
 tool=${APPIMAGETOOL:-$work/appimagetool}
 if [ ! -x "$tool" ]; then

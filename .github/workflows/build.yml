@@ -19,11 +19,11 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Build
-        run: dotnet build src/AmericasLauncher/AmericasLauncher.csproj -c Release
+        run: dotnet build src/CoilLauncher/CoilLauncher.csproj -c Release
 
       - name: Publish
         run: >
-          dotnet publish src/AmericasLauncher/AmericasLauncher.csproj
+          dotnet publish src/CoilLauncher/CoilLauncher.csproj
           -c Release -r win-x64 --self-contained true
           -p:PublishSingleFile=true
           -p:IncludeNativeLibrariesForSelfExtract=true
@@ -32,7 +32,7 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AmericasLauncher-win-x64
+          name: CoilLauncher-win-x64
           path: publish/
 
   build-linux:
@@ -52,5 +52,5 @@ jobs:
       - name: Upload artifact
         uses: actions/upload-artifact@v4
         with:
-          name: AmericasLauncher-linux-x64
+          name: CoilLauncher-linux-x64
           path: dist/
